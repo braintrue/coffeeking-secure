@@ -4,6 +4,9 @@
 fastapi>=0.110
 uvicorn[standard]>=0.27
 sqlalchemy>=2.0
+# PostgreSQL 드라이버(psycopg v3). Render/Heroku 등 클라우드 PostgreSQL 에
+# `postgresql+psycopg://` 로 바로 붙기 위해 필요하다. binary 휠로 설치된다.
+psycopg[binary]>=3.1
 pydantic>=2.4
 pyjwt>=2.8
 # 비밀번호 해싱은 표준 라이브러리(hashlib.pbkdf2_hmac)만 사용한다.

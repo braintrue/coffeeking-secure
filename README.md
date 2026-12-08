@@ -70,12 +70,24 @@ DB는 기본으로 프로젝트 폴더의 SQLite 파일(`coffeeking.db`)을 씁�
 ```bash
 cd projects/coffeeking
 pip install -r requirements.txt
-python -m pytest -q          # 21 passed
+python -m pytest -q          # 35 passed
 ```
 
 테스트는 `tests/conftest.py` 에서 **임시 SQLite 파일 + 고정 SECRET_KEY** 를 환경변수로 주입하고,
 테스트마다 스키마를 drop/create 해 서로 영향을 주지 않습니다(개발 DB는 건드리지 않음).
 `python -m pytest -v` 로 케이스 이름을 함께 볼 수 있습니다.
+
+## 배포 (Render)
+
+저장소 루트의 `render.yaml` 이 Blueprint 로 웹 서비스와 PostgreSQL 을 함께 정의합니다.
+Render 대시보드에서 **New → Blueprint** → 이 저장소를 고르면 `coffeeking-api`(웹)와
+`coffeeking-db`(PostgreSQL)가 생성됩니다.
+
+- `ENVIRONMENT=production`, `SECRET_KEY` 는 Render 가 자동 생성(`generateValue`), `DATABASE_URL` 은 DB 연결 문자열 주입.
+- 운영에서는 `SECRET_KEY` 가 없거나 32자 미만이면 앱이 **부팅 시점에 RuntimeError 로 실패**합니다(약한 키로 토큰이 위조 가능해지는 것보다 안전).
+- `DATABASE_URL` 이 `postgres://` / `postgresql://` 로 와도 `postgresql+psycopg://` 로 자동 정규화되어 psycopg v3 드라이버로 붙습니다.
+- 헬스체크 경로는 `GET /health` 입니다.
+- 무료 플랜은 웹 서비스가 일정 시간 미사용 시 슬립되고, 무료 PostgreSQL 은 만료 정책이 있으니 장기 운영 전 Render 요금/정책을 확인하세요.
 
 ## 보안 설계 포인트
 
@@ -86,7 +98,7 @@ python -m pytest -q          # 21 passed
 - bcrypt/passlib 로 바꾸고 싶으면 `hash_password`/`verify_password` 두 함수만 교체하면 된다(스키마에 알고리즘명이 들어 있음).
 
 ### 2) JWT: HS256, exp 필수, alg 고정
-- `SECRET_KEY` 는 **환경변수에서만** 읽는다(코드에 키 없음). 미설정이면 개발용 키 + `WARNING` 로그.
+- `SECRET_KEY` 는 **환경변수에서만** 읽는다(코드에 키 없음). 미설정이면 개발용 키 + `WARNING` 로그, `ENVIRONMENT=production` 에서는 로딩 실패.
 - 클레임: `sub`(문자열 사용자 id), `iat`, `exp`, `iss`, `typ`. 디코딩 시 `require=["exp","iat","sub"]` + `verify_iss`.
 - `algorithms=["HS256"]` 를 **명시**해 `alg: none` / RS↔HS 알고리즘 혼동 공격을 차단(테스트로 확인).
 - 서명 위조·만료·형식 오류는 모두 **401 + `WWW-Authenticate: Bearer`**.
