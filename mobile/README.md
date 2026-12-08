@@ -52,7 +52,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 | --- | --- | --- |
 | Android **에뮬레이터** | (설정 불필요) `http://10.0.2.2:8000` | 에뮬레이터에서 호스트 PC의 localhost |
 | iOS 시뮬레이터 / 웹 | (설정 불필요) `http://localhost:8000` | |
-| **실기기 + Expo Go** | `http://192.168.0.10:8000` (본인 PC IP) | `.env` 필수 |
+| **실기기 + Expo Go** | `http://192.168.x.x:8000` (본인 PC IP) | `.env` 필수 |
 
 ```bash
 cd projects/coffeeking/mobile
